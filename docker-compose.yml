@@ -1,0 +1,127 @@
+version: "3.9"
+
+services:
+
+  db:
+    image: postgres:16-alpine
+    container_name: forgecart_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-forgecart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forgecart_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-forgecart}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-forgecart}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - forgecart_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: forgecart_redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - forgecart_net
+
+  web:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: forgecart_web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-forgecart}:${POSTGRES_PASSWORD:-forgecart_pw}@db:5432/${POSTGRES_DB:-forgecart}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "8000"
+   
+   
+
+    volumes:
+      - ./app/static:/app/static:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/health').status==200 else sys.exit(1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - forgecart_net
+
+  worker:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: forgecart_worker
+    restart: unless-stopped
+    command: celery -A celery_app.celery_app worker --loglevel=info --concurrency=2
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-forgecart}:${POSTGRES_PASSWORD:-forgecart_pw}@db:5432/${POSTGRES_DB:-forgecart}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks:
+      - forgecart_net
+
+  flower:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: forgecart_flower
+    restart: unless-stopped
+    command: celery -A celery_app.celery_app flower --port=5555
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    ports:
+      - "5555:5555"
+    depends_on:
+      - worker
+    networks:
+      - forgecart_net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: forgecart_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./app/static:/usr/share/nginx/html/static:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - forgecart_net
+
+volumes:
+  pgdata:
+
+networks:
+  forgecart_net:
+    driver: bridge

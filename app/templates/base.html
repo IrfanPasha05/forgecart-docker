@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}ForgeCart{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="brand">
+      <span class="brand-mark">FC</span>
+      <span class="brand-name">FORGE<span class="accent">CART</span></span>
+    </a>
+    <nav class="main-nav">
+      <a href="/">Catalog</a>
+      <a href="/cart" class="cart-link">Cart <span class="cart-tag">&#128230;</span></a>
+    </nav>
+  </div>
+  <div class="header-strip"></div>
+</header>
+
+<main class="page">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>FORGECART &mdash; Industrial Supply Co.</span>
+    <span class="footer-meta">FastAPI &middot; PostgreSQL &middot; Redis &middot; Celery &middot; Nginx &middot; Docker</span>
+  </div>
+</footer>
+</body>
+</html>

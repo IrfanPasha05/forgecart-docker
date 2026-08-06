@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Cart &mdash; ForgeCart{% endblock %}
+{% block content %}
+
+<section class="cart-page">
+  <p class="eyebrow">STAGING AREA</p>
+  <h1>Your Cart</h1>
+
+  {% if not lines %}
+  <div class="empty-state">
+    <p>Cart is empty. Nothing staged for shipment yet.</p>
+    <a href="/" class="btn btn-primary">Browse catalog</a>
+  </div>
+  {% else %}
+  <table class="cart-table">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>SKU</th>
+        <th>Unit Price</th>
+        <th>Qty</th>
+        <th>Subtotal</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      <tr>
+        <td class="cart-item-name">{{ line.product.icon }} {{ line.product.name }}</td>
+        <td class="mono">{{ line.product.sku }}</td>
+        <td class="mono">${{ "%.2f"|format(line.product.price) }}</td>
+        <td>
+          <form action="/cart/update/{{ line.product.id }}" method="post" class="qty-form">
+            <input type="number" name="qty" value="{{ line.qty }}" min="0" max="{{ line.product.stock }}">
+            <button type="submit" class="btn-mini">Update</button>
+          </form>
+        </td>
+        <td class="mono">${{ "%.2f"|format(line.subtotal) }}</td>
+        <td>
+          <form action="/cart/remove/{{ line.product.id }}" method="post">
+            <button type="submit" class="btn-mini btn-remove">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="cart-summary">
+    <div class="cart-total">TOTAL: <span class="mono">${{ "%.2f"|format(total) }}</span></div>
+    <form action="/checkout" method="post">
+      <button type="submit" class="btn btn-primary btn-large">Checkout &rarr;</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

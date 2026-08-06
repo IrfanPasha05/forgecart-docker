@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}ForgeCart &mdash; Industrial Supply Catalog{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">WAREHOUSE CATALOG &mdash; {{ products|length }} SKUs IN SYSTEM</p>
+    <h1>Gear that survives<br>the job site.</h1>
+    <p class="hero-sub">Forged tools, rated safety gear, and warehouse hardware &mdash; stocked, tracked, and shipped from a live inventory system.</p>
+  </div>
+  <div class="hero-status">
+    <div class="status-line"><span class="dot dot-live"></span> INVENTORY: {{ "CACHED" if from_cache else "LIVE FROM DB" }}</div>
+    <div class="status-line"><span class="dot dot-live"></span> CATEGORIES: {{ categories|length }}</div>
+  </div>
+</section>
+
+<section class="filter-bar" id="filter-bar">
+  <button class="filter-chip active" data-cat="all">ALL</button>
+  {% for c in categories %}
+  <button class="filter-chip" data-cat="{{ c }}">{{ c|upper }}</button>
+  {% endfor %}
+</section>
+
+<section class="crate-grid" id="crate-grid">
+  {% for p in products %}
+  <article class="crate-card" data-cat="{{ p.category }}">
+    <div class="crate-bolt tl"></div>
+    <div class="crate-bolt tr"></div>
+    <div class="crate-bolt bl"></div>
+    <div class="crate-bolt br"></div>
+
+    {% if p.stock == 0 %}
+      <div class="ribbon ribbon-out">OUT OF STOCK</div>
+    {% elif p.stock < 30 %}
+      <div class="ribbon ribbon-low">LOW STOCK</div>
+    {% endif %}
+
+    <a href="/product/{{ p.id }}" class="crate-link">
+      <div class="crate-icon">{{ p.icon }}</div>
+      <div class="crate-sku">SKU {{ p.sku }}</div>
+      <h3 class="crate-name">{{ p.name }}</h3>
+      <p class="crate-category">{{ p.category }}</p>
+      <div class="crate-footer">
+        <span class="crate-price">${{ "%.2f"|format(p.price) }}</span>
+        <span class="crate-stock">{{ p.stock }} in stock</span>
+      </div>
+    </a>
+  </article>
+  {% endfor %}
+</section>
+
+<script>
+const chips = document.querySelectorAll('.filter-chip');
+const cards = document.querySelectorAll('.crate-card');
+chips.forEach(chip => {
+  chip.addEventListener('click', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const cat = chip.dataset.cat;
+    cards.forEach(card => {
+      card.style.display = (cat === 'all' || card.dataset.cat === cat) ? '' : 'none';
+    });
+  });
+});
+</script>
+{% endblock %}
